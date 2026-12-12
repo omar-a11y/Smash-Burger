@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Smash Burger Suez demo</title>
 <meta name="claude:search" content="A working demo of a full restaurant ordering system for a burger shop: a customer app with secure card checkout, a QR table menu, a kitchen order screen, a driver app and an owner dashboard. Orders move live between the views, and between devices when signed in. Dark look with a yellow accent, like a food delivery app such as Talabat.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#F96D0A">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Smash Burger">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -426,6 +434,7 @@ function scrHome(){
   ${busyBanner()}
   ${active?`<button class="card row" style="text-align:start;border:1px solid var(--acc)" data-act="trk" data-v="${active.id}"><span class="badge ${stBadge(active)}">${stLabel(active)}</span><span class="grow">#${active.no}${active.issue?' · ⚠':''}</span><span class="acc">${t('tr')} →</span></button>`:''}
   <div class="hero-o"><div class="row" style="padding:16px 16px 12px;align-items:center"><div class="grow"><h1 style="font-size:34px">${t('hungry')}</h1><div style="font-weight:800;margin-top:4px">${INFO.slogan} · ${lang==='ar'?'الخط الساخن':'Hotline'} ${INFO.hotline}</div></div><div style="flex:none;width:96px;height:96px;border-radius:50%;overflow:hidden;border:3px solid #fff;box-shadow:0 8px 20px #0004">${pic(mItem(2)||mItem(17),96,0)}</div></div><div class="chk"></div></div>
+  ${installBtn()?`<div class="card col" style="align-items:center;gap:8px;border:1px solid var(--acc)">${installBtn()}</div>`:''}
   <button class="card row" style="text-align:start;padding:10px 14px" data-act="go" data-v="reviews"><span class="acc" style="font-size:18px">★</span><b>${ratingSummary().n?ratingSummary().avg.toFixed(1):EXT.rating}</b><span class="mut sm grow">${ratingSummary().n?ratingSummary().n+(ar?' تقييم في الأبلكيشن':ratingSummary().n===1?' review in the app':' reviews in the app'):(ar?`${EXT.count} تقييم على ${EXT.src}`:`${EXT.count} ratings on ${EXT.src}`)}</span><span class="acc sm">${ar?'الآراء':'Reviews'} ›</span></button>
   ${seg(mode,'mode')}
   <button class="mut sm row" style="background:none;border:0;padding:0;color:inherit;text-align:start;font:inherit" data-act="go" data-v="branch">${I('pin',16,'#F96D0A')}<span class="grow">${mode==='delivery'?esc(zn(zones[user.zone]||zones[0])):esc(bn(branches[branch]))} <span class="acc">${lang==='ar'?'غيّر':'Change'}</span></span><span>${mode==='delivery'?`${prepNow()+20}–${prepNow()+30}`:prepNow()} ${ar?'دقيقة':'min'}${rush()?(ar?' · زحمة':' · busy'):''}</span></button>
@@ -643,6 +652,7 @@ function scrSplash(){const ar=lang==='ar';
    <div class="disp" style="font-size:30px;color:#111">${ar?'حس بالفرق':'Feel the difference'}</div>
    <div class="row" style="justify-content:center;gap:8px"><button class="btn ${ar?'wht':'dark'}" data-act="setlang" data-v="en">English</button><button class="btn ${ar?'dark':'wht'}" data-act="setlang" data-v="ar">العربية</button></div>
    <button class="btn dark" style="min-height:56px;font-size:18px;width:100%;max-width:320px" data-act="go" data-v="branch">${ar?'يلا نبدأ':'Start ordering'} →</button>
+   ${installBtn(false).replace('class="btn "','class="btn wht" ')}
    <button class="btn" style="background:none;color:#111;text-decoration:underline" data-act="welcomed">${ar?'تخطي':'Skip'}</button></div>
   <div class="chk" style="flex:none"></div></div>`}
 function scrBranch(){const ar=lang==='ar', open=isOpen()&&!settings.busy;
@@ -1244,6 +1254,18 @@ A.v3d=v=>{openV3d(+v,document.getElementById('hero3d'));return 1};
 A.v3dt=v=>{openV3d(+v,document.getElementById('th'+v),true);return 1};
 
 
+
+/* ================= INSTALL AS APP ================= */
+let instEvt=null,iosTip=false;
+const inFrame=(()=>{try{return window.top!==window}catch(_){return true}})();
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(!inFrame&&'serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;try{render.keep=1;render()}catch(_){}});
+addEventListener('appinstalled',()=>{instEvt=null;toast(lang==='ar'?'الأبلكيشن اتنزل ✓':'App installed ✓');try{render.keep=1;render()}catch(_){}});
+function installBtn(dark){if(inFrame||standalone()||(!instEvt&&!isIOS))return '';const ar=lang==='ar';
+ return `<button class="btn ${dark?'dark':''}" style="min-height:52px;width:100%;max-width:320px" data-act="install">${I('phone',18)} ${ar?'نزّل الأبلكيشن على موبايلك':'Install the app on your phone'}</button>${iosTip?`<div class="card col sm" style="text-align:start;background:#111;color:#fff;max-width:320px;gap:6px"><b>${ar?'على الآيفون:':'On iPhone:'}</b><span>1. ${ar?'اضغط زرار المشاركة ⬆︎ تحت في سفاري':'Tap the Share button ⬆︎ at the bottom of Safari'}</span><span>2. ${ar?'اختار "إضافة إلى الشاشة الرئيسية"':'Choose "Add to Home Screen"'}</span><span>3. ${ar?'اضغط "إضافة"':'Tap "Add"'}</span></div>`:''}`}
+A.install=()=>{if(instEvt){instEvt.prompt();instEvt.userChoice.finally(()=>{instEvt=null;render()});return 1}iosTip=!iosTip};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;keepDrafts();const a=A[b.dataset.act];if(!a)return;if(b.tagName!=='A')e.preventDefault();const r=a(b.dataset.v,b);if(r!==1&&!(r instanceof Promise))render();else if(r instanceof Promise)r.then(()=>render())});
 document.addEventListener('change',e=>{const x=e.target;if(x.type==='radio'||x.type==='checkbox'||x.tagName==='SELECT')keepDrafts();
  if(x.dataset.o){sel.o[x.dataset.o]=x.checked;render.keep=1;render()}
